@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radisson Blu — Staff Compliance Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1117;--surface:#161B22;--panel:#1C2333;--border:#30363D;
+  --text:#E6EDF3;--muted:#8B949E;--subtle:#484F58;
+  --green:#2EA043;--green-bg:rgba(46,160,67,.15);
+  --amber:#D29922;--amber-bg:rgba(210,153,34,.15);
+  --red:#F85149;--red-bg:rgba(248,81,73,.15);
+  --blue:#58A6FF;--blue-bg:rgba(88,166,255,.12);
+  --purple:#BC8CFF;--purple-bg:rgba(188,140,255,.12);
+  --teal:#39D353;
+  --radius:10px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:16px;height:56px}
+.header-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.header-logo svg{color:var(--blue)}
+.header-divider{width:1px;height:24px;background:var(--border)}
+.header-sub{color:var(--muted);font-size:13px}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.header-date{color:var(--muted);font-size:12px}
+.btn-export{background:var(--blue);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-export:hover{opacity:.85}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 56px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:16px 0;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+.sidebar-section{padding:0 12px;margin-bottom:4px}
+.sidebar-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;padding:8px 8px 4px}
+.sidebar-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;cursor:pointer;transition:background .15s;font-size:13px;color:var(--muted)}
+.sidebar-item:hover,.sidebar-item.active{background:var(--panel);color:var(--text)}
+.sidebar-item.active{color:var(--blue)}
+.sidebar-badge{font-size:11px;background:var(--panel);border-radius:99px;padding:1px 7px;color:var(--muted)}
+.sidebar-item.active .sidebar-badge{background:var(--blue-bg);color:var(--blue)}
+.sidebar-group-header{font-size:12px;font-weight:600;color:var(--subtle);padding:12px 10px 4px;display:flex;align-items:center;gap:6px}
+
+/* MAIN */
+.main{padding:24px;overflow-x:hidden}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.kpi-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.kpi-value{font-size:28px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi-green .kpi-value{color:var(--green)}
+.kpi-amber .kpi-value{color:var(--amber)}
+.kpi-red .kpi-value{color:var(--red)}
+.kpi-blue .kpi-value{color:var(--blue)}
+
+/* SECTION HEADER */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.section-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+
+/* FILTERS */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search-box{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 10px;flex:1;min-width:180px;max-width:260px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:100%}
+.search-box input::placeholder{color:var(--muted)}
+.filter-select{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:13px;outline:none;cursor:pointer}
+.filter-select option{background:var(--panel)}
+
+/* TABLE */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;max-height:calc(100vh - 280px)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+thead{position:sticky;top:0;z-index:10}
+thead tr{background:var(--panel);border-bottom:1px solid var(--border)}
+th{padding:10px 14px;text-align:left;font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--text)}
+td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* NAME CELL */
+.staff-name{font-weight:500;color:var(--text)}
+.staff-id{font-size:11px;color:var(--muted);font-family:monospace}
+.dept-pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;background:var(--blue-bg);color:var(--blue);font-weight:600;white-space:nowrap}
+
+/* STATUS BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.badge-valid{background:var(--green-bg);color:var(--green)}
+.badge-expired{background:var(--red-bg);color:var(--red)}
+.badge-expiring{background:var(--amber-bg);color:var(--amber)}
+.badge-pending{background:var(--purple-bg);color:var(--purple)}
+.badge-missing{background:rgba(255,255,255,.06);color:var(--muted)}
+
+/* CELL STATUS DOTS */
+.cell-done{color:var(--green);font-weight:700}
+.cell-gap{color:var(--red)}
+.cell-pending{color:var(--amber)}
+.cell-empty{color:var(--subtle)}
+.cell-text{color:var(--text);font-size:12px;font-family:monospace}
+
+/* COMPLIANCE BAR */
+.comp-bar-wrap{display:flex;align-items:center;gap:8px}
+.comp-bar{width:80px;height:6px;background:var(--panel);border-radius:3px;overflow:hidden;flex-shrink:0}
+.comp-fill{height:100%;border-radius:3px;transition:width .3s}
+.comp-pct{font-size:11px;color:var(--muted);width:28px;text-align:right}
+
+/* DEPT CHART */
+.dept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:24px}
+.dept-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:border-color .2s}
+.dept-card:hover,.dept-card.active{border-color:var(--blue)}
+.dept-name{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.dept-count{font-size:11px;color:var(--muted)}
+.dept-prog{height:4px;background:var(--panel);border-radius:2px;margin-bottom:6px;overflow:hidden}
+.dept-prog-fill{height:100%;border-radius:2px}
+.dept-stats{display:flex;gap:10px}
+.dept-stat{font-size:10px}
+.dept-stat span{font-weight:700}
+
+/* ALERTS */
+.alerts-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:24px}
+.alerts-header{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px}
+.alert-item{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.alert-item:last-child{border-bottom:none}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.alert-red{background:var(--red)}
+.alert-amber{background:var(--amber)}
+.alert-content{flex:1}
+.alert-name{font-weight:600;font-size:13px}
+.alert-msg{font-size:12px;color:var(--muted);margin-top:1px}
+.alert-dept{font-size:11px;color:var(--blue);margin-top:2px}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-count{font-size:11px;background:var(--panel);border-radius:99px;padding:1px 6px}
+.tab.active .tab-count{background:var(--blue-bg);color:var(--blue)}
+
+/* VIEW PANELS */
+.view{display:none}
+.view.active{display:block}
+
+/* PAGINATION */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 0 0;gap:8px;flex-wrap:wrap}
+.pg-info{font-size:12px;color:var(--muted)}
+.pg-btns{display:flex;gap:4px}
+.pg-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:5px;cursor:pointer;font-size:12px;transition:background .15s}
+.pg-btn:hover{background:var(--panel)}
+.pg-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.pg-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* LEGEND */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* TOOLTIP */
+[title]{cursor:help}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+    Radisson Blu Golden Sands
+  </div>
+  <div class="header-divider"></div>
+  <div class="header-sub">Staff Compliance Dashboard — Kitchen & F&B</div>
+  <div class="header-right">
+    <span class="header-date" id="headerDate"></span>
+    <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+</header>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Views</div>
+    <div class="sidebar-item active" onclick="setView('overview',this)">📊 Overview</div>
+    <div class="sidebar-item" onclick="setView('staff',this)">👥 All Staff</div>
+    <div class="sidebar-item" onclick="setView('alerts',this)">🔔 Alerts</div>
+    <div class="sidebar-item" onclick="setView('licences',this)">🪪 Licences</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Kitchen</div>
+    <div id="sidebar-kitchen"></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">F&amp;B</div>
+    <div id="sidebar-fb"></div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- OVERVIEW VIEW -->
+  <div id="view-overview" class="view active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="section-header">
+      <div class="section-title">Departments at a Glance</div>
+    </div>
+    <div class="dept-grid" id="deptGrid"></div>
+    <div class="alerts-panel">
+      <div class="alerts-header">🚨 Priority Actions Required <span style="color:var(--muted);font-weight:400;font-size:12px;margin-left:auto" id="alertCount"></span></div>
+      <div id="alertsList"></div>
+    </div>
+  </div>
+
+  <!-- STAFF VIEW -->
+  <div id="view-staff" class="view">
+    <div class="section-header">
+      <div class="section-title">👥 All Staff Records</div>
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="Search name, ID…" oninput="renderTable()">
+        </div>
+        <select class="filter-select" id="deptFilter" onchange="renderTable()">
+          <option value="">All Departments</option>
+        </select>
+        <select class="filter-select" id="licFilter" onchange="renderTable()">
+          <option value="">All Licence Status</option>
+          <option value="valid">✅ Valid</option>
+          <option value="expired">❌ Expired</option>
+          <option value="expiring">⚠️ Expiring Soon</option>
+          <option value="pending">🕐 Pending</option>
+          <option value="missing">— Missing</option>
+        </select>
+        <select class="filter-select" id="typeFilter" onchange="renderTable()">
+          <option value="">All Types</option>
+          <option value="FT">Full Time</option>
+          <option value="PT">Part Time</option>
+          <option value="ST">Student</option>
+          <option value="OS">Outsourced</option>
+        </select>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Completed</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Gap / Missing</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Pending</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--subtle)"></div> Not recorded</div>
+    </div>
+    <div class="table-wrap">
+      <table id="staffTable">
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortTable('name')">Name ↕</th>
+            <th>Department</th>
+            <th>Type</th>
+            <th class="sortable" onclick="sortTable('licence_status')">Licence B ↕</th>
+            <th title="Food Handling Licence Expiry">Expiry</th>
+            <th title="Staff Screening">Screening</th>
+            <th title="Allergens Training">Allergens</th>
+            <th title="HACCP Training">HACCP</th>
+            <th title="Pre-Employment Questionnaire">Pre-Emp Q</th>
+            <th title="Pre-Employment Medical">Medical</th>
+            <th>Compliance</th>
+          </tr>
+        </thead>
+        <tbody id="staffBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- ALERTS VIEW -->
+  <div id="view-alerts" class="view">
+    <div class="section-title" style="margin-bottom:16px">🔔 All Compliance Alerts</div>
+    <div class="tabs">
+      <div class="tab active" onclick="setAlertTab('expired',this)">❌ Expired <span class="tab-count" id="tc-expired">0</span></div>
+      <div class="tab" onclick="setAlertTab('expiring',this)">⚠️ Expiring Soon <span class="tab-count" id="tc-expiring">0</span></div>
+      <div class="tab" onclick="setAlertTab('missing',this)">— Missing Licence <span class="tab-count" id="tc-missing">0</span></div>
+      <div class="tab" onclick="setAlertTab('pending',this)">🕐 Licence Pending <span class="tab-count" id="tc-pending">0</span></div>
+    </div>
+    <div class="table-wrap" style="max-height:calc(100vh - 300px)">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th><th>Department</th><th>Licence</th><th>Status</th><th>Expiry</th><th>Employee ID</th>
+          </tr>
+        </thead>
+        <tbody id="alertsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LICENCES VIEW -->
+  <div id="view-licences" class="view">
+    <div class="section-title" style="margin-bottom:16px">🪪 Food Handling Licence Registry</div>
+    <div class="filter-bar" style="margin-bottom:14px">
+      <div class="search-box">
+        <input type="text" id="licSearch" placeholder="Search name or licence number…" oninput="renderLicTable()">
+      </div>
+      <select class="filter-select" id="licDeptFilter" onchange="renderLicTable()">
+        <option value="">All Departments</option>
+      </select>
+    </div>
+    <div class="table-wrap" style="max-height:calc(100vh - 260px)">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th><th>Department</th><th>Licence Number</th><th>Expiry Date</th><th>Status</th><th>Days Remaining</th>
+          </tr>
+        </thead>
+        <tbody id="licBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+// ============ DATA ============
+const STAFF = [{"dept":"Kitchen / Main Kitchen","name":"James Bartolo","punch":"","type":"","licence":"FSC89738 Exp:03/10/28","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2019-09-27 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Mark Micallef","punch":"","type":"","licence":"Applied","licence_exp":"","licence_status":"pending","staff_screen":"2026","allergen":"2018-03-14 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"James bonello","punch":"","type":"","licence":"FSCS79581 Exp25/3/2027","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-03-16 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"Joseph Camilleri","punch":"","type":"","licence":"FSCS 96598 Exp:03/06/29","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-04-23 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Victor Buhagiar","punch":"","type":"","licence":"FSCS70847 Exp:18/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2019-06-19 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Mario Portelli","punch":"","type":"","licence":"FSCS104057 exp:15/10/30","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-14 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Jesmond Grima","punch":"","type":"","licence":"FSCS94870 Exp:7/02/29","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-05-02 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Said Snoussi","punch":"","type":"","licence":"FSCS73068 Exp. 24/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2022-10-04 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Yassine Ben Dhiaoui","punch":"","type":"","licence":"FSCS73066 Exp. 24/05/27","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"#","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Rajesh Giri","punch":"","type":"","licence":"FSCS79838 Exp:16/11/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-05-02 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"Joemer Olvido","punch":"","type":"","licence":"FSCS70846 Exp:18/05/27","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Patricia Bermilo","punch":"","type":"","licence":"FSCS94862 EXP:18/01/2028","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-05-02 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"man bahadur khatri","punch":"","type":"","licence":"FSCS94865Exp:11/11/28","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"Jayveer singh","punch":"","type":"","licence":"?","licence_exp":"","licence_status":"missing","staff_screen":"/","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"Sushil Adhikari","punch":"","type":"","licence":"FSCS84565Exp:10/05/28","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"2024-05-02 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Main Kitchen","name":"luke moran","punch":"","type":"","licence":"FSCS101080 Exp:14/9/29","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"","haccp":"05/02/206","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Deepesh kumar","punch":"","type":"","licence":"FSCS111513 EXP: 19/06/30","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Mohamed fahim","punch":"","type":"","licence":"FSC6619 Exp 27/02/28","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Manoj khanal","punch":"","type":"","licence":"FSCS11370/Exp:20/10/30","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"/","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Miguell Attard","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Gopal Prasai","punch":"","type":"","licence":"FSCs85946Exp:31/7/28","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Sonu Prasad","punch":"","type":"","licence":"FSCS113193/ Exp 10/01/2030","licence_exp":"","licence_status":"valid","staff_screen":"/","allergen":"/","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Dharminder","punch":"","type":"","licence":"FSCS116909/ Exp 04/11/2027","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Sudip tamang","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Boris","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"pacchai","punch":"","type":"","licence":"FSCS95630 Exp:8/4/29","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"lara darmanin","punch":"","type":"","licence":"FSCS120769 EXP:13/10/30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Main Kitchen","name":"Remy hartmann","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Ryan Buhagiar","punch":"","type":"","licence":"FSCS72516 Exp:21/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-14 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Ruben Borg","punch":"","type":"","licence":"FSCS72989 Exp:31/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-14 00:00:00","haccp":"","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Badal Debnath","punch":"","type":"","licence":"FSCS79848 Exp:15/6/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2024-04-23 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"paudel santosh","punch":"","type":"","licence":"Cert No10581046 24/04/2028","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Agliolio (K)","name":"Lara Cacciattolo","punch":"","type":"","licence":"FSCS84887 Exp:10/07/28","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Josef Schembri","punch":"","type":"","licence":"FSC5104062 Exp:15/01/30","licence_exp":"","licence_status":"valid","staff_screen":"2019","allergen":"2018-03-14 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"uttam debanath","punch":"","type":"","licence":"FSCS83661 Exp: 29/05/28","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Fuldeo Bara","punch":"","type":"","licence":"FSCS100826 Exp: 22/11/28","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Tristan Gauci","punch":"","type":"","licence":"FSCS70124 Exp:5/6/27","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Benjamin Bugeja","punch":"","type":"","licence":"Cert no 0025305L 01/11/2029","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":"#"},{"dept":"Kitchen / Agliolio (K)","name":"Somnath Modak","punch":"","type":"","licence":"FSCS122811 Exp 04/06/31","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Daria Damica","punch":"","type":"","licence":"Applied","licence_exp":"","licence_status":"pending","staff_screen":"2026","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Agliolio (K)","name":"Hari Thapa","punch":"","type":"","licence":"FSCS89027 Exp:23/05/2028","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Pastry","name":"Kevin Vella","punch":"","type":"","licence":"FSCS66042 Exp26/10/26","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"#","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Pastry","name":"Sammy Cutajar","punch":"","type":"","licence":"FSCS94869 Exp; 07/02/29","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"#","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Pastry","name":"Subin Kc","punch":"","type":"","licence":"FSCS71144 Exp31/5/27","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":"#"},{"dept":"Kitchen / Pastry","name":"Lal Bahadur khadka","punch":"","type":"","licence":"FSCS67756 Exp:20/10/26","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"2024-05-02 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Pastry","name":"Narendra Maharjan","punch":"","type":"","licence":"2028-03-08 00:00:00","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Pastry","name":"Dashsrath subedi","punch":"","type":"","licence":"2027-02-24 00:00:00","licence_exp":"","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"2026-02-05 00:00:00","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Pastry","name":"Rachid Aboukhriss","punch":"","type":"","licence":"FSCS98057 Exp; 5/06/28","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Pastry","name":"Philip Micallef","punch":"","type":"","licence":"2023-02-08 00:00:00","licence_exp":"","licence_status":"valid","staff_screen":"2019.0","allergen":"2020-02-12 00:00:00","haccp":"2026-02-05 00:00:00","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":"#"},{"dept":"Kitchen / Pastry","name":"Anmol chabbra","punch":"","type":"","licence":"FSCS105698 EXP:24/03/30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"#","haccp":"2026-02-05 00:00:00","pre_emp":"Y","risk":"","first_aid":"N","fire":"N","abt":"","work_inst":"","declaration":"","pre_med":"Y","gp_notice":"Y"},{"dept":"Kitchen / Pastry","name":"Chirag Ajay Gupta","punch":"","type":"","licence":"FSCS113369 EXP:20-08-30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"Y","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"Y","gp_notice":"Y"},{"dept":"Kitchen / Pastry","name":"Fasly mohammed","punch":"","type":"","licence":"FSCS111358 EXP: 06/07/30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"2026-02-05 00:00:00","pre_emp":"Y","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"Y","gp_notice":"Y"},{"dept":"Kitchen / Essence (K)","name":"Ranjeet  Patil","punch":"","type":"","licence":"FSCS95481 exp:10/04/29","licence_exp":"","licence_status":"valid","staff_screen":"2019-09-01 00:00:00","allergen":"2024-04-23 00:00:00","haccp":"2022-11-02 00:00:00","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / Essence (K)","name":"Vikas Prasad","punch":"","type":"","licence":"FSCS73076  Exp:15/07/27","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / Essence (K)","name":"Manik karan","punch":"","type":"","licence":"FSCS79847 Exp:17/8/27","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2024-04-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":"#"},{"dept":"Kitchen / Essence (K)","name":"Mashesh Bhandari","punch":"","type":"","licence":"#","licence_exp":"","licence_status":"pending","staff_screen":"#","allergen":"2024-05-02 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Stephen Camilleri","punch":"","type":"","licence":"FSCS74190 Exp:18/7/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Anthony Aquilina","punch":"","type":"","licence":"FSCS70845 Exp:18/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-13 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Marco Micallef","punch":"","type":"","licence":"FSCS62362 Exp:30/03/26","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-13 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Desmond Omorogh","punch":"","type":"","licence":"FSCS64748 Exp:21/06/26","licence_exp":"","licence_status":"valid","staff_screen":"2019","allergen":"2022-10-04 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Katherine Camilleri","punch":"","type":"","licence":"FSCS73084 Exp:18/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-03-13 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Diana Dimitrova","punch":"","type":"","licence":"FSCS70848 Exp:18/05/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"2018-04-12 00:00:00","haccp":"","pre_emp":"#","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"#","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Dipak Rimal","punch":"","type":"","licence":"FSCS67754 Exp:14/12/26","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Kuflom kesete Oknatsion","punch":"","type":"","licence":"FSCS100818 Exp:27/7/27","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2024-05-02 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Budda Rayamajhi","punch":"","type":"","licence":"FSCS69264 Exp:23/2/27","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"2022-10-04 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Tulasi ram","punch":"","type":"","licence":"FSCS80030 Exp:26/9/27","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"OUT SOURS","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Nepali Tek","punch":"","type":"","licence":"FSCS105413 EXP :07/03/30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Manoj napali","punch":"","type":"","licence":"FSCS116487 EXP:30/102027","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Pemba lama","punch":"","type":"","licence":"FSCS87983  Exp:25/06/28","licence_exp":"","licence_status":"valid","staff_screen":"2026","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"sarki shyam","punch":"","type":"","licence":"FSCS91610 EXP:01/03/2028","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Harka bahadur","punch":"","type":"","licence":"FSCS104222 Exp:26/06/2028","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Yadu nath pokhrel","punch":"","type":"","licence":"2028-08-09 00:00:00","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Anthony Rony","punch":"","type":"","licence":"FSCS103239 EXP:09/04/2027","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Pacchai Lil Bahadur","punch":"","type":"","licence":"FSCS95630 Exp:8/4/29","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Gopal Prasai","punch":"","type":"","licence":"FSCS85946 Exp:31/7/28","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Shiba narayan shrestha","punch":"","type":"","licence":"FSCS84981 EXP:07/07/2028","licence_exp":"","licence_status":"valid","staff_screen":"#","allergen":"#","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Thomas xavier","punch":"","type":"","licence":"FSCS124193  Exp:06/05/30","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Manoj Gurung","punch":"","type":"","licence":"2029-06-12 00:00:00","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Suman Basel","punch":"","type":"","licence":"FSCS98051 EXP:25/06/29","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Dipen Poudel","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"/","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Suresh Gurung","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"/","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"Kitchen / K Porters","name":"Mohammed Shanawaz","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Caroline Vella","punch":"54870M","type":"PT","licence":"FSCS70561","licence_exp":"2027-03-09 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Edward Briffa","punch":"141079M","type":"FT","licence":"FSCS104058","licence_exp":"2030-01-15 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Jerelyn Diputado Laranio","punch":"104416A","type":"FT","licence":"FSCS65589","licence_exp":"2026-06-17 00:00:00","licence_status":"expired","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Marievic Muscat","punch":"622318L","type":"FT","licence":"FSCS100828","licence_exp":"2029-10-04 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Michelle Cutajar","punch":"432886M","type":"FT","licence":"FSCS70560","licence_exp":"2027-03-09 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Jairus Stephen Arnobit","punch":"293667A","type":"FT","licence":"FSCS70558","licence_exp":"09--3-2027","licence_status":"valid","staff_screen":"","allergen":"2025-02-05 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"hossain shawkat","punch":"240336A","type":"PT","licence":"FSCS74010","licence_exp":"2027-07-04 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"bergam boutaina","punch":"400493A","type":"PT","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"thiraviam jeyaseelan","punch":"202388A","type":"PT","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"meeraj hossain","punch":"293224A","type":"PT","licence":"#","licence_exp":"2027-03-14 00:00:00","licence_status":"pending","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"chandan singh","punch":"381129A","type":"FT","licence":"FSCS84558","licence_exp":"2028-05-06 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"irshad ali","punch":"321139A","type":"PT","licence":"#","licence_exp":"2027-08-04 00:00:00","licence_status":"pending","staff_screen":"","allergen":"2025-02-05 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"baldemor elna","punch":"0231513A","type":"PT","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"krishna bahadur","punch":"289408A","type":"FT","licence":"FSCS8042339","licence_exp":"2026-11-24 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"khand suraj","punch":"285366A","type":"FT","licence":"#","licence_exp":"","licence_status":"pending","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"pandit vivek","punch":"381617A","type":"FT","licence":"FSCS84556","licence_exp":"2028-05-08 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Bishwakomar himal","punch":"284720A","type":"FT","licence":"FSCS68244","licence_exp":"2026-11-24 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Roopesh Attakundu","punch":"232556A","type":"FT","licence":"FSCS73086","licence_exp":"2027-05-18 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Ladera sheryl platino","punch":"313882A","type":"FT","licence":"FSCS79844","licence_exp":"2027-08-17 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Yogesh Thapa","punch":"313038A","type":"FT","licence":"FSCS73079","licence_exp":"2027-07-15 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Magar indra bahadur","punch":"384514A","type":"PT","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Rose Galea","punch":"339872M","type":"PT","licence":"FSCS89415","licence_exp":"2028-08-30 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"nishal guwng","punch":"PA2374346","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Imad Chapi","punch":"0492933A","type":"PT","licence":"FSCS120400","licence_exp":"2030-12-15 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Shanti tamang","punch":"0388522A","type":"FT","licence":"FSCS90970","licence_exp":"2028-11-04 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Srijana Gurung","punch":"","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Kapil Nepali","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Joy flavin","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Upendra Karki","punch":"PA3433402","type":"FT","licence":"FSCS113372","licence_exp":"2027-03-21 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Deu prakash limbu","punch":"435615A","type":"FT","licence":"FSCS103409","licence_exp":"2029-08-04 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Sristi thapa","punch":"PA1490901","type":"FT","licence":"FSCS103124","licence_exp":"2029-04-03 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Sharwan Charmaker","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Praveena Pulukkool","punch":"","type":"FT","licence":"FSCS107734","licence_exp":"2030-04-15 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"BARS OUTSOURCED","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Pratiksha Gurung","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Asmita Aryal","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Islam Sayful","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Camisola Junar","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Cletus Legin","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Nikola Milosevic","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"INTERN","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"borg elai","punch":"125909L","type":"ST","licence":"#","licence_exp":"2027-07-17 00:00:00","licence_status":"pending","staff_screen":"","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Sean roger jean","punch":"234497A","type":"ST","licence":"89412","licence_exp":"2028-08-30 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"luke dimech","punch":"6041050","type":"ST","licence":"100819","licence_exp":"2029-04-10 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Flavours/RMS","name":"Ausrine Kazlauskaite","punch":"","type":"ST","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Elvyra Casha F/T","punch":"IH 8215/507993M","type":"FT","licence":"FSCS70556","licence_exp":"2027-02-23 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Rajan Ghimire","punch":"0201693A","type":"FT","licence":"FSCS94868","licence_exp":"2028-11-22 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Josette Bugeja F/T","punch":"IH 5158/140872M","type":"FT","licence":"FSCS104064","licence_exp":"2030-01-15 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Dragana Mihajlovikj","punch":"227009A","type":"FT","licence":"?","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Vujaskovic  Vuk Nikola","punch":"0193553A","type":"FT","licence":"FSCS94864","licence_exp":"2028-10-11 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Vikul Kumar","punch":"232577A","type":"FT","licence":"FSCS70557","licence_exp":"2027-02-23 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Ram sundar chaulagain","punch":"327463A","type":"FT","licence":"FSCS108098","licence_exp":"2027-10-18 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Hari tapa","punch":"380425A","type":"FT","licence":"FSCS89027","licence_exp":"2028-05-23 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Rana rabeen","punch":"388985A","type":"FT","licence":"FSCS83639","licence_exp":"2028-06-23 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Mercurio emanuele","punch":"195938A","type":"FT","licence":"FSCS100823","licence_exp":"2029-05-22 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Kunnel joseph jobin","punch":"318207A","type":"FT","licence":"FSCS107732","licence_exp":"2030-04-16 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Patil tanoj","punch":"274327A","type":"FT","licence":"FSCS89404","licence_exp":"2028-03-08 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Rakinic ruth","punch":"7095M","type":"FT","licence":"FSCS102340","licence_exp":"2029-05-22 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"paras veronica hermo","punch":"27766A","type":"FT","licence":"?","licence_exp":"","licence_status":"missing","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Dykia alyssa quiambo","punch":"315221A","type":"FT","licence":"FSCS79840","licence_exp":"2027-11-16 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Danpana shivaji","punch":"3133412A","type":"FT","licence":"FSCS79851","licence_exp":"2027-09-06 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Shrestha ramindra","punch":"208231A","type":"FT","licence":"?","licence_exp":"","licence_status":"missing","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Lazaroski Aleksandar","punch":"227013A","type":"FT","licence":"FSCS89402","licence_exp":"2028-01-18 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Rita Tamang","punch":"201791A","type":"PT","licence":"FSCS72983","licence_exp":"2027-05-31 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Baniya Saroj","punch":"","type":"FT","licence":"?","licence_exp":"?","licence_status":"missing","staff_screen":"","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"2026-02-11 00:00:00","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Lindey Hermans","punch":"","type":"ST","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Konai Abijeet","punch":"GS15253","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Escala cristy","punch":"GS16105","type":"FT","licence":"FSCS112990 EXP:06/08/2030","licence_exp":"","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Paggiarin Mattia","punch":"GS16011","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Ahmed Talmez","punch":"GS81990","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Alouck arsh","punch":"GS82015","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Shiek mohammed farhann","punch":"GS82016","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Shridev prasad","punch":"GS82068","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Agliolio (FB)","name":"Dimech Nicole","punch":"GS14941A","type":"PT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Diksha Badal Raut","punch":"274800A","type":"FT","licence":"FSCS73070","licence_exp":"2027-06-28 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Parakot Sarath","punch":"0203435A","type":"FT","licence":"?","licence_exp":"2029-06-18 00:00:00","licence_status":"missing","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Pranav Dayarancandy","punch":"235551A","type":"FT","licence":"FSCS89409","licence_exp":"2028-06-12 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Sharoon Motten House","punch":"023064A","type":"FT","licence":"Applied","licence_exp":"","licence_status":"pending","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Maneesh Madhusoodana Kartmyayini","punch":"023045A","type":"FT","licence":"FSCS94863","licence_exp":"2028-10-11 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"koshy lijo george","punch":"324157A","type":"FT","licence":"FSCS79845","licence_exp":"2027-08-17 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"singh dharmendra mahavir","punch":"386712A","type":"FT","licence":"FSCS85905","licence_exp":"2028-07-18 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Jerry Pauly","punch":"224131A","type":"FT","licence":"FSCS107733","licence_exp":"2030-04-16 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Santosh Bara","punch":"232564A","type":"FT","licence":"FSCS95482","licence_exp":"2029-04-10 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Mathew  Melbin","punch":"206873A","type":"FT","licence":"FSCS64354","licence_exp":"2026-07-19 00:00:00","licence_status":"expiring","staff_screen":"2026.0","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Dharmendar mahadev","punch":"T2797255","type":"FT","licence":"FSCS85905","licence_exp":"2028-07-18 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Praveen reddy","punch":"386757A","type":"FT","licence":"FSCS107070","licence_exp":"2028-08-17 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Rohan Rajak","punch":"V6732428","type":"FT","licence":"FSCS122665","licence_exp":"2028-04-06 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Shrinand pachgarae","punch":"U8320132","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"ESSENCE OUTSOURCED","punch":"","type":"","licence":"FSCS117145","licence_exp":"2027-11-04 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Essence (FB)","name":"Nir Bahadur Bhujel","punch":"290302A","type":"FT","licence":"FSCS2903075","licence_exp":"2025-07-15 00:00:00","licence_status":"expired","staff_screen":"","allergen":"2026-06-12 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Aleksandar Jovanoski","punch":"162251A","type":"FT","licence":"FSCS70554","licence_exp":"2027-02-23 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Izabella Nagy","punch":"6227802","type":"FT","licence":"FSCS104059","licence_exp":"2030-01-15 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Mario Attard","punch":"427866M","type":"PT","licence":"","licence_exp":"2025-01-29 00:00:00","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Arjun Bogati","punch":"238840A","type":"FT","licence":"FSCS94872","licence_exp":"2029-04-10 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Jerome Aquilina","punch":"145202L","type":"ST","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"dingi slota maya","punch":"112409L","type":"ST","licence":"FSCS114404","licence_exp":"2027-08-01 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"kami dev bahadur","punch":"287003A","type":"FT","licence":"FSCS70575","licence_exp":"2027-04-24 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"mazurchevici nichita","punch":"234140A","type":"PT","licence":"/","licence_exp":"/","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Sweetson Robert Fereira","punch":"0293196A","type":"FT","licence":"FSCS70563","licence_exp":"2027-03-09 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"BARS OUTSOURCED","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"PARAJULI MAMATA","punch":"276384A","type":"FT","licence":"#","licence_exp":"2030-01-15 00:00:00","licence_status":"pending","staff_screen":"2026.0","allergen":"2026-03-23 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Islam Aminul","punch":"28411A","type":"FT","licence":"FSCS70721","licence_exp":"2027-04-30 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2025-07-22 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"RUZ VREINALIE","punch":"313026A","type":"FT","licence":"FSCS73074","licence_exp":"2027-07-14 00:00:00","licence_status":"valid","staff_screen":"2026.0","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"INTERNS","punch":"","type":"","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Mamo zak","punch":"","type":"ST","licence":"FSCS99735","licence_exp":"2029-07-09 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Sana shankaut","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Sushmita thapa magar","punch":"","type":"FT","licence":"FSC110087","licence_exp":"2027-06-17 00:00:00","licence_status":"valid","staff_screen":"","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Robin kshetri","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Atharwa nalwade","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Jason dsouza","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"flavin joy","punch":"","type":"FT","licence":"","licence_exp":"","licence_status":"missing","staff_screen":"2026.0","allergen":"2026-03-20 00:00:00","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Bars","name":"Srijana  Parauli","punch":"12537351","type":"FT","licence":"FSCS124905","licence_exp":"2031-05-25 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Deli","name":"Psaila Miriam","punch":"213858M","type":"FT","licence":"FSCS65583","licence_exp":"2026-11-08 00:00:00","licence_status":"expiring","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Deli","name":"Taylor  Lisa","punch":"53011A","type":"FT","licence":"FSCS65661","licence_exp":"2026-09-16 00:00:00","licence_status":"expiring","staff_screen":"2026.0","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Stores/Operations","name":"Jesmond Xuereb","punch":"401867M","type":"FT","licence":"FSCS107731","licence_exp":"2030-04-16 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Stores/Operations","name":"Joseph Aquilina","punch":"200878M","type":"FT","licence":"FSCS104060","licence_exp":"2030-01-15 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Stores/Operations","name":"Mohammad shanawaz","punch":"PA112515","type":"FT","licence":"FSCS87446","licence_exp":"2028-09-09 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""},{"dept":"F&B / Stores/Operations","name":"Indra Bahadur","punch":"11225066","type":"FT","licence":"FSCS873447","licence_exp":"2028-08-15 00:00:00","licence_status":"valid","staff_screen":"","allergen":"","haccp":"","pre_emp":"","risk":"","first_aid":"","fire":"","abt":"","work_inst":"","declaration":"","pre_med":"","gp_notice":""}]
+;
+
+// ============ STATE ============
+let currentView = 'overview';
+let sortKey = 'name';
+let sortDir = 1;
+let currentPage = 1;
+const PAGE_SIZE = 30;
+let alertTab = 'expired';
+let activeDept = '';
+
+// ============ UTILS ============
+function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function fmtDate(s){
+  if(!s||s==='nan'||s===''||s==='NaT') return '';
+  let d = new Date(s);
+  if(isNaN(d.getTime())){
+    // Try parse "YYYY-MM-DD HH:MM:SS"
+    let m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if(m) d = new Date(m[1],m[2]-1,m[3]);
+  }
+  if(isNaN(d.getTime())) return s.length > 20 ? s.substring(0,20) : s;
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+function daysUntil(dateStr){
+  if(!dateStr||dateStr==='') return null;
+  let d = new Date(dateStr);
+  if(isNaN(d.getTime())) return null;
+  return Math.floor((d - new Date()) / 86400000);
+}
+function hasVal(v){ return v && v !== '' && v !== 'nan' && v !== 'NaT'; }
+
+function cellDot(v){
+  if(!hasVal(v)) return '<span class="cell-empty">—</span>';
+  let s = v.toString().trim();
+  if(s==='#') return '<span class="cell-pending" title="Pending">⏳</span>';
+  if(s==='/') return '<span class="cell-pending" title="In progress">~</span>';
+  if(s==='N') return '<span class="cell-gap" title="No">✗</span>';
+  if(s==='Y') return '<span class="cell-done" title="Yes">✓</span>';
+  // Date value = completed
+  if(s.match(/\d{4}/)) return '<span class="cell-done" title="'+fmtDate(s)+'">✓</span>';
+  return '<span class="cell-done" title="'+s+'">✓</span>';
+}
+
+function licBadge(status){
+  const map = {
+    valid:'<span class="badge badge-valid">✓ Valid</span>',
+    expired:'<span class="badge badge-expired">✗ Expired</span>',
+    expiring:'<span class="badge badge-expiring">⚠ Expiring</span>',
+    pending:'<span class="badge badge-pending">⏳ Pending</span>',
+    missing:'<span class="badge badge-missing">— Missing</span>'
+  };
+  return map[status]||'<span class="badge badge-missing">—</span>';
+}
+
+function compScore(staff){
+  const fields = ['licence_status','staff_screen','allergen','haccp','pre_emp','declaration','pre_med'];
+  let done = 0, total = fields.length;
+  if(staff.licence_status === 'valid') done++;
+  if(hasVal(staff.staff_screen) && staff.staff_screen!=='#' && staff.staff_screen!=='/') done++;
+  if(hasVal(staff.allergen) && staff.allergen!=='#' && staff.allergen!=='/') done++;
+  if(hasVal(staff.haccp) && staff.haccp!=='#') done++;
+  if(hasVal(staff.pre_emp) && staff.pre_emp!=='#' && staff.pre_emp!=='Y') done++;
+  if(hasVal(staff.declaration) && staff.declaration!=='#') done++;
+  if(hasVal(staff.pre_med) && staff.pre_med!=='#' && staff.pre_med!=='Y') done++;
+  return Math.round((done/total)*100);
+}
+
+function compBar(pct){
+  let color = pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+  return `<div class="comp-bar-wrap"><div class="comp-bar"><div class="comp-fill" style="width:${pct}%;background:${color}"></div></div><span class="comp-pct">${pct}%</span></div>`;
+}
+
+// ============ INIT ============
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+
+const depts = [...new Set(STAFF.map(s=>s.dept))].sort();
+const kitchenDepts = depts.filter(d=>d.startsWith('Kitchen'));
+const fbDepts = depts.filter(d=>d.startsWith('F&B'));
+
+// Populate sidebar
+function buildSidebar(depts, containerId){
+  const el = document.getElementById(containerId);
+  el.innerHTML = depts.map(d=>{
+    const short = d.replace('Kitchen / ','').replace('F&B / ','');
+    const count = STAFF.filter(s=>s.dept===d).length;
+    return `<div class="sidebar-item" onclick="filterByDept('${d}',this)">${short}<span class="sidebar-badge">${count}</span></div>`;
+  }).join('');
+}
+buildSidebar(kitchenDepts,'sidebar-kitchen');
+buildSidebar(fbDepts,'sidebar-fb');
+
+// Populate filter dropdowns
+['deptFilter','licDeptFilter'].forEach(id=>{
+  const el = document.getElementById(id);
+  depts.forEach(d=>{
+    const o = document.createElement('option');
+    o.value = d;
+    o.textContent = d;
+    el.appendChild(o);
+  });
+});
+
+// ============ VIEWS ============
+function setView(view, el){
+  currentView = view;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(view==='overview') renderOverview();
+  if(view==='staff'){currentPage=1;renderTable();}
+  if(view==='alerts') renderAlerts();
+  if(view==='licences') renderLicTable();
+}
+
+function filterByDept(dept, el){
+  activeDept = dept;
+  document.getElementById('deptFilter').value = dept;
+  setView('staff', null);
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  currentPage=1;
+  renderTable();
+}
+
+// ============ OVERVIEW ============
+function renderOverview(){
+  const total = STAFF.length;
+  const validLic = STAFF.filter(s=>s.licence_status==='valid').length;
+  const expired = STAFF.filter(s=>s.licence_status==='expired').length;
+  const expiring = STAFF.filter(s=>s.licence_status==='expiring').length;
+  const missing = STAFF.filter(s=>s.licence_status==='missing').length;
+  const pending = STAFF.filter(s=>s.licence_status==='pending').length;
+  const trained = STAFF.filter(s=>hasVal(s.allergen)&&s.allergen!=='#').length;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi kpi-blue"><div class="kpi-label">Total Active Staff</div><div class="kpi-value">${total}</div><div class="kpi-sub">Kitchen + F&B</div></div>
+    <div class="kpi kpi-green"><div class="kpi-label">Valid Licences</div><div class="kpi-value">${validLic}</div><div class="kpi-sub">${Math.round(validLic/total*100)}% of staff</div></div>
+    <div class="kpi kpi-red"><div class="kpi-label">Expired Licences</div><div class="kpi-value">${expired}</div><div class="kpi-sub">Immediate action</div></div>
+    <div class="kpi kpi-amber"><div class="kpi-label">Expiring ≤90 days</div><div class="kpi-value">${expiring}</div><div class="kpi-sub">Renewal needed</div></div>
+    <div class="kpi kpi-amber"><div class="kpi-label">Licence Pending</div><div class="kpi-value">${pending}</div><div class="kpi-sub">Awaiting card</div></div>
+    <div class="kpi"><div class="kpi-label">Missing Licence</div><div class="kpi-value" style="color:var(--muted)">${missing}</div><div class="kpi-sub">No record</div></div>
+    <div class="kpi kpi-green"><div class="kpi-label">Allergen Trained</div><div class="kpi-value">${trained}</div><div class="kpi-sub">${Math.round(trained/total*100)}% completed</div></div>
+    <div class="kpi"><div class="kpi-label">Kitchen Staff</div><div class="kpi-value" style="color:var(--purple)">${STAFF.filter(s=>s.dept.startsWith('Kitchen')).length}</div><div class="kpi-sub">Across 5 sections</div></div>
+  `;
+
+  // Dept cards
+  document.getElementById('deptGrid').innerHTML = depts.map(d=>{
+    const staff = STAFF.filter(s=>s.dept===d);
+    const valid = staff.filter(s=>s.licence_status==='valid').length;
+    const bad = staff.filter(s=>['expired','missing'].includes(s.licence_status)).length;
+    const pend = staff.filter(s=>s.licence_status==='pending'||s.licence_status==='expiring').length;
+    const pct = staff.length ? Math.round(valid/staff.length*100) : 0;
+    const fillColor = pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    const short = d.replace('Kitchen / ','').replace('F&B / ','');
+    return `<div class="dept-card" onclick="filterByDept('${d}',document.querySelector('.sidebar-item'))">
+      <div class="dept-name">${short}<span class="dept-count">${staff.length} staff</span></div>
+      <div class="dept-prog"><div class="dept-prog-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+      <div class="dept-stats">
+        <div class="dept-stat" style="color:var(--green)"><span>${valid}</span> valid</div>
+        <div class="dept-stat" style="color:var(--red)"><span>${bad}</span> issues</div>
+        <div class="dept-stat" style="color:var(--amber)"><span>${pend}</span> pending</div>
+        <div class="dept-stat" style="color:var(--muted)"><span>${pct}%</span> compliant</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Priority alerts
+  const priority = STAFF.filter(s=>['expired','missing'].includes(s.licence_status))
+    .concat(STAFF.filter(s=>s.licence_status==='expiring'))
+    .slice(0,15);
+  document.getElementById('alertCount').textContent = `${priority.length} items`;
+  document.getElementById('alertsList').innerHTML = priority.map(s=>{
+    const isExpired = s.licence_status==='expired';
+    const isExpiring = s.licence_status==='expiring';
+    let msg = isExpired ? 'Licence has EXPIRED — renewal required immediately' :
+              isExpiring ? `Licence expiring soon — ${fmtDate(s.licence_exp)}` :
+              'No food handling licence on record';
+    return `<div class="alert-item">
+      <div class="alert-dot ${isExpired||s.licence_status==='missing'?'alert-red':'alert-amber'}"></div>
+      <div class="alert-content">
+        <div class="alert-name">${cap(s.name)} <span style="color:var(--muted);font-weight:400;font-size:11px">#${s.punch||'—'}</span></div>
+        <div class="alert-msg">${msg}</div>
+        <div class="alert-dept">${s.dept}</div>
+      </div>
+      <div>${licBadge(s.licence_status)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============ STAFF TABLE ============
+let filteredStaff = [];
+function getFiltered(){
+  const search = (document.getElementById('searchInput')||{}).value?.toLowerCase()||'';
+  const dept = (document.getElementById('deptFilter')||{}).value||'';
+  const lic = (document.getElementById('licFilter')||{}).value||'';
+  const type = (document.getElementById('typeFilter')||{}).value||'';
+  return STAFF.filter(s=>{
+    if(dept && s.dept!==dept) return false;
+    if(lic && s.licence_status!==lic) return false;
+    if(type && !s.type.startsWith(type)) return false;
+    if(search && !s.name.toLowerCase().includes(search) && !s.punch.toLowerCase().includes(search) && !s.licence.toLowerCase().includes(search)) return false;
+    return true;
+  }).sort((a,b)=>{
+    let va=a[sortKey]||'', vb=b[sortKey]||'';
+    return va.toString().localeCompare(vb.toString())*sortDir;
+  });
+}
+
+function sortTable(key){
+  if(sortKey===key) sortDir*=-1; else{sortKey=key;sortDir=1;}
+  renderTable();
+}
+
+function renderTable(){
+  filteredStaff = getFiltered();
+  const total = filteredStaff.length;
+  const pages = Math.ceil(total/PAGE_SIZE);
+  if(currentPage>pages) currentPage=1;
+  const slice = filteredStaff.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+
+  document.getElementById('staffBody').innerHTML = slice.map(s=>{
+    const pct = compScore(s);
+    const shortDept = s.dept.replace('Kitchen / ','').replace('F&B / ','');
+    const deptColor = s.dept.startsWith('Kitchen') ? 'var(--purple)' : 'var(--blue)';
+    const licText = s.licence && s.licence.length > 30 ? s.licence.substring(0,30)+'…' : (s.licence||'—');
+    return `<tr>
+      <td><div class="staff-name">${cap(s.name)}</div><div class="staff-id">${s.punch||'—'}</div></td>
+      <td><span class="dept-pill" style="background:${s.dept.startsWith('Kitchen')?'var(--purple-bg)':'var(--blue-bg)'};color:${deptColor}">${shortDept}</span></td>
+      <td style="color:var(--muted);font-size:12px">${s.type||'—'}</td>
+      <td title="${s.licence}">${licBadge(s.licence_status)}</td>
+      <td style="font-size:11px;color:var(--muted);font-family:monospace">${fmtDate(s.licence_exp)||''}</td>
+      <td>${cellDot(s.staff_screen)}</td>
+      <td>${cellDot(s.allergen)}</td>
+      <td>${cellDot(s.haccp)}</td>
+      <td>${cellDot(s.pre_emp)}</td>
+      <td>${cellDot(s.pre_med)}</td>
+      <td>${compBar(pct)}</td>
+    </tr>`;
+  }).join('');
+
+  // Pagination
+  const pg = document.getElementById('pagination');
+  let pgHtml = `<div class="pg-info">Showing ${Math.min((currentPage-1)*PAGE_SIZE+1,total)}–${Math.min(currentPage*PAGE_SIZE,total)} of ${total} staff</div><div class="pg-btns">`;
+  pgHtml += `<button class="pg-btn" onclick="gotoPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ Prev</button>`;
+  for(let i=1;i<=pages;i++){
+    if(pages<=7||i===1||i===pages||Math.abs(i-currentPage)<=1){
+      pgHtml+=`<button class="pg-btn ${i===currentPage?'active':''}" onclick="gotoPage(${i})">${i}</button>`;
+    } else if(Math.abs(i-currentPage)===2){pgHtml+='<span style="color:var(--muted);padding:0 4px">…</span>';}
+  }
+  pgHtml += `<button class="pg-btn" onclick="gotoPage(${currentPage+1})" ${currentPage>=pages?'disabled':''}>Next ›</button></div>`;
+  pg.innerHTML = pgHtml;
+}
+
+function gotoPage(p){
+  currentPage=p;
+  renderTable();
+  document.querySelector('.table-wrap').scrollTop=0;
+}
+
+// ============ ALERTS VIEW ============
+function setAlertTab(tab, el){
+  alertTab = tab;
+  document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderAlerts();
+}
+
+function renderAlerts(){
+  const expired = STAFF.filter(s=>s.licence_status==='expired');
+  const expiring = STAFF.filter(s=>s.licence_status==='expiring');
+  const missing = STAFF.filter(s=>s.licence_status==='missing');
+  const pending = STAFF.filter(s=>s.licence_status==='pending');
+
+  document.getElementById('tc-expired').textContent = expired.length;
+  document.getElementById('tc-expiring').textContent = expiring.length;
+  document.getElementById('tc-missing').textContent = missing.length;
+  document.getElementById('tc-pending').textContent = pending.length;
+
+  const map = {expired,expiring,missing,pending};
+  const list = map[alertTab]||[];
+
+  document.getElementById('alertsBody').innerHTML = list.map(s=>{
+    const days = daysUntil(s.licence_exp);
+    return `<tr>
+      <td><div class="staff-name">${cap(s.name)}</div><div class="staff-id">${s.punch||'—'}</div></td>
+      <td style="font-size:12px;color:var(--muted)">${s.dept}</td>
+      <td style="font-family:monospace;font-size:12px;color:var(--text)">${s.licence||'—'}</td>
+      <td>${licBadge(s.licence_status)}</td>
+      <td style="font-size:12px;font-family:monospace">${fmtDate(s.licence_exp)||'—'}</td>
+      <td style="font-size:12px;color:var(--muted)">${s.punch||'—'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No records in this category</td></tr>`;
+}
+
+// ============ LICENCE VIEW ============
+function renderLicTable(){
+  const search = (document.getElementById('licSearch')||{}).value?.toLowerCase()||'';
+  const dept = (document.getElementById('licDeptFilter')||{}).value||'';
+  const list = STAFF.filter(s=>{
+    if(dept && s.dept!==dept) return false;
+    if(search && !s.name.toLowerCase().includes(search) && !s.licence.toLowerCase().includes(search)) return false;
+    return true;
+  }).sort((a,b)=>{
+    // Sort by: expired first, then expiring, then missing, then pending, then valid
+    const order = {expired:0,expiring:1,missing:2,pending:3,valid:4};
+    return (order[a.licence_status]||5)-(order[b.licence_status]||5);
+  });
+
+  document.getElementById('licBody').innerHTML = list.map(s=>{
+    const days = daysUntil(s.licence_exp);
+    let daysStr = '—';
+    if(days!==null){
+      if(days<0) daysStr = `<span style="color:var(--red)">${Math.abs(days)}d overdue</span>`;
+      else if(days<90) daysStr = `<span style="color:var(--amber)">${days}d</span>`;
+      else daysStr = `<span style="color:var(--green)">${days}d</span>`;
+    }
+    const licDisplay = (s.licence||'—').replace(/\s+/g,' ').trim();
+    return `<tr>
+      <td><div class="staff-name">${cap(s.name)}</div></td>
+      <td style="font-size:12px;color:var(--muted)">${s.dept}</td>
+      <td style="font-family:monospace;font-size:12px">${licDisplay.length>35?licDisplay.substring(0,35)+'…':licDisplay}</td>
+      <td style="font-family:monospace;font-size:12px">${fmtDate(s.licence_exp)||'—'}</td>
+      <td>${licBadge(s.licence_status)}</td>
+      <td>${daysStr}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No matching records</td></tr>`;
+}
+
+// ============ EXPORT ============
+function exportCSV(){
+  const header = ['Name','Punch No','Department','Type','Licence','Licence Status','Licence Expiry','Staff Screening','Allergens','HACCP','Pre-Emp Q','Medical','Compliance %'];
+  const rows = STAFF.map(s=>[
+    cap(s.name), s.punch, s.dept, s.type, s.licence, s.licence_status, fmtDate(s.licence_exp),
+    s.staff_screen, s.allergen, s.haccp, s.pre_emp, s.pre_med, compScore(s)+'%'
+  ]);
+  const csv = [header,...rows].map(r=>r.map(v=>`"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `staff-compliance-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ============ START ============
+renderOverview();
+</script>
+</body>
+</html>
